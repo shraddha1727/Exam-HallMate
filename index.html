@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIVA Exam Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+
+          colors: {
+            university: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+              950: '#172554',
+            },
+            primary: {
+              DEFAULT: '#7C3AED', // Violet 600
+              hover: '#6D28D9',    // Violet 700
+              light: '#DDD6FE',    // Violet 100
+              glow: 'rgba(124, 58, 237, 0.5)',
+            },
+            accent: {
+              DEFAULT: '#06B6D4', // Cyan 500
+              hover: '#0891B2',
+              light: '#CFFAFE',
+            },
+            slate: {
+              50: '#F8FAFC',
+              100: '#F1F5F9',
+              200: '#E2E8F0',
+              300: '#CBD5E1',
+              400: '#94A3B8',
+              500: '#64748B',
+              600: '#475569',
+              700: '#334155',
+              800: '#1E293B',
+              900: '#0F172A',
+              950: '#020617',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+            'card': '0 10px 30px -5px rgba(0, 0, 0, 0.05)',
+            'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.1)',
+            'glow': '0 0 15px rgba(124, 58, 237, 0.3)',
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.5s ease-out',
+            'slide-up': 'slideUp 0.5s ease-out',
+            'pulse-slow': 'pulse 3s infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(10px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+        .print-break-before {
+          break-before: page;
+        }
+        .glass {
+          @apply bg-white/80 backdrop-blur-md border border-slate-200/60 shadow-sm;
+        }
+        .text-gradient {
+          @apply bg-clip-text text-transparent bg-gradient-to-r from-slate-700 to-slate-900;
+        }
+        .page-transition {
+          @apply animate-fade-in;
+        }
+      }
+      @layer components {
+        .card-base {
+          @apply bg-white rounded-xl border border-slate-200 shadow-sm transition-all duration-200 hover:shadow-md hover:border-sky-200 text-slate-900;
+        }
+        .card-base-dark {
+             @apply bg-slate-900 text-white border-slate-800;
+        }
+        .btn-primary {
+          @apply bg-sky-700 text-white font-bold py-2.5 px-6 rounded-lg border border-sky-800 hover:bg-sky-800 hover:shadow-lg hover:shadow-sky-900/20 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2;
+        }
+        .btn-secondary {
+          @apply bg-white text-slate-700 font-bold py-2.5 px-6 rounded-lg border border-slate-200 hover:bg-slate-50 hover:text-sky-700 hover:border-sky-200 transition-all duration-200 shadow-sm flex items-center justify-center gap-2;
+        }
+        .btn-danger {
+          @apply bg-white text-rose-600 font-semibold py-2.5 px-6 rounded-lg border border-rose-200 hover:bg-rose-50 hover:border-rose-300 transition-all duration-200 flex items-center justify-center gap-2;
+        }
+        .input-field {
+          @apply w-full bg-white border border-slate-200 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 block p-3 transition-all duration-200 outline-none hover:border-sky-300 placeholder:text-slate-400 font-medium;
+        }
+        .table-header {
+          @apply px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider bg-slate-50 border-b border-slate-200 text-left;
+        }
+        .table-cell {
+          @apply px-6 py-4 whitespace-nowrap text-sm text-slate-700 border-b border-slate-100;
+        }
+        .page-container {
+            @apply p-8 max-w-7xl mx-auto animate-fade-in text-slate-900;
+        }
+      }
+      /* Custom Scrollbar for Webkit */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9; 
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1; 
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8; 
+      }
+      @media print {
+        .no-print { display: none !important; }
+        body { background: white; color: black; }
+        * { text-shadow: none !important; box-shadow: none !important; }
+        .card-base { border: 1px solid #ccc; background: white; color: black; }
+        .text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500 { color: black !important; }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.9.6",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+  <link rel="stylesheet" href="/index.css">
+</head>
+
+<body class="antialiased">
+  <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+
+</html>
