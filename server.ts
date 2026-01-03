@@ -55,10 +55,30 @@ app.use('/api/invigilations', invigilationRoutes);
 /* =======================
    Health & 404
 ======================= */
+/* =======================
+   Static Files (Frontend)
+======================= */
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Serve static files from the build directory
+app.use(express.static(path.join(__dirname, 'dist')));
+
+/* =======================
+   Health & 404
+======================= */
 app.get('/api/health', (_req, res) => res.send('OK'));
 
-app.use((req, res) => {
-  res.status(404).json({ error: `No route for ${req.method} ${req.url}` });
+// Handle SPA routing: return index.html for any unknown non-API route
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api')) {
+    res.status(404).json({ error: `No route for ${req.method} ${req.url}` });
+  } else {
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  }
 });
 
 /* =======================
