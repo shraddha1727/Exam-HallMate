@@ -1,0 +1,3 @@
+[submodule "chatbot/chatbot-gemini-wp"]
+	path = chatbot/chatbot-gemini-wp
+	url = https://github.com/MauryaAnurag/chatbot-gemini-wp.git
