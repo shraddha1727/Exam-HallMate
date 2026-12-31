@@ -7,7 +7,14 @@
 Automatically generates conflict-free seating plans, assigns invigilation duties to staff,
 and gives admins and teachers separate dashboards for exam day.
 
-[Live demo](https://exam-hall-mate.vercel.app/) · React 19 + Express + MongoDB
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Express 4](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7_driver-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Deployed on Vercel](https://img.shields.io/badge/Vercel-live-000000?logo=vercel&logoColor=white)](https://exam-hall-mate.vercel.app/)
+
+**[Live demo](https://exam-hall-mate.vercel.app/)** · [Demo credentials](#seeding-the-database)
 
 </div>
 
@@ -15,8 +22,11 @@ and gives admins and teachers separate dashboards for exam day.
 
 ## Contents
 
+- [Overview](#overview)
 - [What it does](#what-it-does)
 - [Tech stack](#tech-stack)
+- [Key engineering decisions](#key-engineering-decisions)
+- [Screenshots](#screenshots)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
@@ -27,7 +37,27 @@ and gives admins and teachers separate dashboards for exam day.
 - [Data model](#data-model)
 - [WhatsApp chatbot (submodule)](#whatsapp-chatbot-submodule)
 - [Deployment](#deployment)
-- [Known issues](#known-issues)
+- [Limitations and roadmap](#limitations-and-roadmap)
+- [Author](#author)
+
+---
+
+## Overview
+
+Running a college examination means answering the same questions every time: which student
+sits where, which teacher watches which room, and who is absent. Most departments still do this
+with spreadsheets, a whiteboard and a lot of re-typing, and the result is easy to get wrong
+(two students from the same branch side by side, one teacher booked for two rooms in the same
+shift).
+
+Exam HallMate turns that workflow into a web app. Admins import students from CSV, keep a room
+inventory and schedule exams; the app then generates a branch-mixed seating plan that fits the
+available capacity and assigns invigilation duties under hard constraints (no same-department
+invigilators, no double booking in a shift, a per-cycle duty cap) while balancing load across
+staff. Teachers log in separately and see only their own duties, the seating chart for their
+rooms, and tools to mark absentees and raise incident reports. The whole thing is a single
+TypeScript codebase: a React 19 SPA and an Express API sharing one `types.ts`, backed by
+MongoDB.
 
 ---
 
@@ -52,7 +82,8 @@ examinations. It has two roles with separate experiences:
 - Manage their own profile
 
 Seating and invigilation are produced by dedicated algorithms in
-`services/seatingAlgorithm.ts` and `services/invigilationAlgorithm.ts`.
+`services/seatingAlgorithm.ts` and `services/invigilationAlgorithm.ts` (see
+[Key engineering decisions](#key-engineering-decisions)).
 
 ---
 
@@ -70,6 +101,53 @@ Seating and invigilation are produced by dedicated algorithms in
 
 The frontend and API run as two processes in development and are stitched together by Vite's
 dev proxy. In production, Express serves the built `dist/` folder itself.
+
+---
+
+## Key engineering decisions
+
+- **Seating allocation (`services/seatingAlgorithm.ts`).** Eligible students (branch in the
+  exam's branch list, matching semester) are grouped by branch and interleaved round-robin, so
+  consecutive seats alternate branches and no two neighbours write the same paper. A Fisher-Yates
+  shuffle then breaks predictable patterns. Active rooms are sorted by capacity (largest first)
+  and filled sequentially; seats map onto a 4-column grid (`row = ceil(seat/4)`,
+  `col = (seat-1) % 4 + 1`) so the chart can be rendered directly. The algorithm fails fast with
+  a clear message when no students match or total active capacity is too small.
+- **Invigilation assignment as constrained greedy search
+  (`services/invigilationAlgorithm.ts`).** Each exam x room pair becomes a `Main` duty slot,
+  plus a `Reliever` slot when the exam runs longer than 2 hours. Slots are processed in
+  chronological order; for each slot the candidate teachers are filtered by hard constraints
+  (not from the exam's own department, no second duty in the same date and shift, at most 5
+  duties per cycle) and the survivor with the lowest fitness score wins. The score penalises
+  current duty count (x10), a duty in an adjacent shift on the same day (+50) and repeat
+  assignment to the same room (+10), which spreads load while keeping schedules humane.
+  Slots that cannot be filled are returned as `unassignedSlots` rather than silently dropped.
+- **Algorithms run in the browser, persistence runs on the server.** `pages/Seating.tsx` and
+  `pages/Invigilation.tsx` call the pure algorithm functions client-side and then `POST` the
+  result to `/api/seating` and `/api/invigilations/bulk`. This keeps the Express API thin
+  (CRUD plus auth) and makes the algorithms trivially unit-testable with no database.
+- **One `types.ts` for both tiers.** Students, rooms, exams, seat assignments and duty records
+  are typed once and imported by routes, services and React pages, so a schema change is a
+  compile error instead of a runtime surprise.
+- **JWT auth with role guards on both ends.** `routes/authRoutes.ts` signs a 24-hour token
+  after a `bcrypt` comparison; `middleware/authMiddleware.ts` verifies it and exposes
+  `requireRole([...])` for route-level checks. On the client, `App.tsx` wraps the `/admin/*` and
+  `/staff/*` trees in a `ProtectedRoute` keyed on `SuperAdmin` or `Teacher`.
+- **Serverless-friendly MongoDB access.** `services/database.ts` caches the `Db` handle in
+  module scope and `middleware/dbMiddleware.ts` attaches it to every request, so Vercel
+  invocations reuse the connection instead of reconnecting per call. The official `mongodb` v7
+  driver is used directly, with no ODM layer.
+- **Single deployable.** `server.ts` mounts the API under `/api`, serves the Vite build from
+  `dist/` and falls back to `index.html` for client routes, so one Vercel project hosts both
+  the SPA and the API.
+
+---
+
+## Screenshots
+
+Screenshots coming soon.
+
+<!-- add images under docs/screenshots and reference them here -->
 
 ---
 
@@ -149,7 +227,7 @@ Create a `.env` file in the project root. **It is gitignored — never commit it
 | --- | --- | --- |
 | `MONGODB_URI` | Yes | MongoDB connection string. The server exits at boot if this is missing. |
 | `MONGODB_DB_NAME` | No | Database name. Defaults to `spi`. |
-| `JWT_SECRET` | **Yes in production** | Secret used to sign and verify auth tokens. See [Known issues](#known-issues). |
+| `JWT_SECRET` | **Yes in production** | Secret used to sign and verify auth tokens. See [Limitations and roadmap](#limitations-and-roadmap). |
 | `PORT` | No | API port. Defaults to `3001`. |
 | `GEMINI_API_KEY` | No | Only needed for the WhatsApp chatbot. |
 
@@ -331,9 +409,10 @@ the `.env` file is not deployed.
 
 ---
 
-## Known issues
+## Limitations and roadmap
 
-These are open problems in the current codebase, listed so they are not rediscovered:
+These are open problems in the current codebase, listed so they are not rediscovered. Each one
+is also the next item on the roadmap.
 
 1. **The Reports feature is broken.** `services/reports.ts` calls `GET /api/reports` and
    `POST /api/reports/:id/resolve`, but there is no `routes/reportRoutes.ts` and `server.ts`
@@ -359,3 +438,12 @@ These are open problems in the current codebase, listed so they are not rediscov
 
 6. **No `vercel.json` in the repository.** The build and routing behaviour depends on
    settings configured in the Vercel dashboard, which are not captured in version control.
+
+7. **No automated tests yet.** The seating and invigilation algorithms are pure functions and
+   are the natural first targets for a unit-test suite.
+
+---
+
+## Author
+
+Built by [Shraddha](https://github.com/shraddha1727).
